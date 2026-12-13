@@ -58,6 +58,44 @@ def load(n):
     return cache[n]
 
 
+def gray_small(img):
+    g = img.mean(axis=2)
+    return g[::4, ::4]
+
+
+def shift(a, b):
+    """Translation (pixels, full res) that maps a onto b."""
+    ga, gb = gray_small(a), gray_small(b)
+    win = np.outer(np.hanning(ga.shape[0]), np.hanning(ga.shape[1]))
+    fa, fb = np.fft.fft2((ga - ga.mean()) * win), np.fft.fft2((gb - gb.mean()) * win)
+    r = fb * np.conj(fa)
+    r /= np.abs(r) + 1e-6
+    c = np.abs(np.fft.ifft2(r))
+    iy, ix = np.unravel_index(np.argmax(c), c.shape)
+    h, w = c.shape
+    if iy > h // 2:
+        iy -= h
+    if ix > w // 2:
+        ix -= w
+    return ix * 4.0, iy * 4.0
+
+
+def smear(img, dx, dy):
+    L = max(abs(dx), abs(dy))
+    steps = int(min(120, max(1, L)))
+    if steps <= 1:
+        return img
+    pad = int(L / 2) + 2
+    P = np.pad(img, ((pad, pad), (pad, pad), (0, 0)), mode="edge")
+    h, w = img.shape[:2]
+    acc = np.zeros_like(img)
+    for k in range(steps):
+        u = k / (steps - 1) - 0.5
+        ox, oy = int(round(u * dx)), int(round(u * dy))
+        acc += P[pad + oy:pad + oy + h, pad + ox:pad + ox + w]
+    return acc / steps
+
+
 blurred = 0
 for i, n in enumerate(nums):
     dst = os.path.join(work, f"c{i:05d}.png")
@@ -67,9 +105,11 @@ for i, n in enumerate(nums):
             os.remove(dst)
         os.symlink(os.path.abspath(path(n)), dst)
         continue
-    r = int(round(1 + 3 * s))  # 1..4 frames each side
-    w = np.array([1.0 - abs(k) / (r + 1) for k in range(-r, r + 1)])
-    acc = sum(wk * load(n + k) for wk, k in zip(w, range(-r, r + 1))) / w.sum()
+    # image motion between neighbours (phase correlation), then a directional smear
+    # along it over ~one frame interval: a continuous blur instead of ghost copies
+    dx, dy = shift(load(n - 1), load(n + 1))
+    dx, dy = dx * 0.5 * s * 1.2, dy * 0.5 * s * 1.2
+    acc = smear(load(n), dx, dy)
     if os.path.lexists(dst):
         os.remove(dst)
     Image.fromarray(np.clip(acc + 0.5, 0, 255).astype(np.uint8)).save(dst)
