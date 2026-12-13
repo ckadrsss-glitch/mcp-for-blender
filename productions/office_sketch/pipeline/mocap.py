@@ -1,6 +1,7 @@
 import cv2, numpy as np, mediapipe as mp, sys, time
 from mediapipe.tasks.python import vision, BaseOptions
-S='/tmp/claude-0/s/407062017422/scratchpad'
+import os
+S = os.environ.get('WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'work'))  # WORK/ref, WORK/models
 V=sys.argv[1]
 pose=vision.PoseLandmarker.create_from_options(vision.PoseLandmarkerOptions(
     base_options=BaseOptions(model_asset_path=S+'/models/pose_landmarker_heavy.task'),

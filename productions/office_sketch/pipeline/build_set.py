@@ -144,10 +144,10 @@ def build_materials():
     M["white_plastic"] = mat("white_plastic", (0.9, 0.9, 0.9), 0.3)
     M["chair_fabric"] = fabric_mat("chair_fabric", (0.36, 0.38, 0.37), scale=250)
     M["sofa_fabric"] = fabric_mat("sofa_fabric", (0.32, 0.35, 0.43), scale=160, bump=0.25)
-    M["curtain"] = fabric_mat("curtain", (0.28, 0.29, 0.31), scale=300, rough=0.8, sheen=0.7)
+    M["curtain"] = fabric_mat("curtain", (0.24, 0.25, 0.27), scale=300, rough=0.8, sheen=0.2)
     M["leather_black"] = mat("leather_black", (0.025, 0.025, 0.027), 0.45, coat=0.3)
     M["glass"] = glass_mat("glass")
-    M["glass_frost"] = mat("glass_frost", (0.92, 0.95, 0.95), rough=0.35, transmission=1.0)
+    M["glass_frost"] = mat("glass_frost", (0.62, 0.66, 0.66), rough=0.18, coat=0.6)
     M["tv_screen"] = mat("tv_screen", (0.005, 0.005, 0.006), 0.04, coat=1.0)
     M["door_grey"] = mat("door_grey", (0.06, 0.065, 0.07), 0.45)
     M["frame_grey"] = mat("frame_grey", (0.05, 0.055, 0.06), 0.4, 0.4)
@@ -591,8 +591,8 @@ def build():
         make_door(Ccor, f"cor_door{i}", COR_X1, y, -math.pi / 2, w=0.9, mat_door=MAT["door_wood"])
     link(box("doormat", (0.6, 0.9, 0.01), (COR_X1 - 0.35, 8.45, 0.005), MAT["rubber"], bevel=0), Ccor)
     # fridges + shelf near the room door
-    make_fridge(Ccor, COR_X0 + 0.36, 2.55, math.pi / 2, "fridge0")
-    make_fridge(Ccor, COR_X0 + 0.36, 3.37, math.pi / 2, "fridge1")
+    make_fridge(Ccor, COR_X1 - 0.36, 1.25, -math.pi / 2, "fridge0")
+    make_fridge(Ccor, COR_X1 - 0.36, 2.07, -math.pi / 2, "fridge1")
     shelf_parts = [box("shelf_frame", (0.4, 1.0, 1.9), (0, 0, 0.95), MAT["shelf_wood"], bevel=0.01)]
     for s in range(5):
         shelf_parts.append(box(f"shelf_board{s}", (0.36, 0.96, 0.02), (-0.02, 0, 0.15 + s * 0.4), MAT["shelf_wood"],
@@ -604,6 +604,7 @@ def build():
     for p in shelf_parts:
         link(p, Ccor)
     group("shelf", shelf_parts, Ccor, (COR_X1 - 0.22, 3.0, 0), 0.0)
+    link(box("snack_counter", (0.5, 1.2, 0.9), (COR_X1 - 0.25, 0.05, 0.45), MAT["shelf_wood"], bevel=0.01), Ccor)
     # corridor ceiling panel lights
     for i, y in enumerate(range(-3, 16, 3)):
         lp = box(f"cor_panel{i}", (0.6, 0.6, 0.02), ((COR_X0 + COR_X1) / 2, y + 0.5, COR_H - 0.01), MAT["panel_led"],

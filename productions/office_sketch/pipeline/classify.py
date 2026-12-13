@@ -1,5 +1,6 @@
 import cv2, numpy as np, sys
-S='/tmp/claude-0/s/407062017422/scratchpad'
+import os
+S = os.environ.get('WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'work'))  # WORK/ref, WORK/models
 d=np.load(S+'/ref/mocap.npz'); P2=d['P2']; BS=d['BS']; FM=d['FM']
 cap=cv2.VideoCapture(sys.argv[1]); n=len(P2)
 lab=np.zeros(n,int)  # 0 none 1 A 2 B

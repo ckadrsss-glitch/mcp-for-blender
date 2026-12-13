@@ -1,5 +1,6 @@
 import numpy as np, wave
-S='/tmp/claude-0/s/407062017422/scratchpad'
+import os
+S = os.environ.get('WORK', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'work'))  # WORK/ref, WORK/models
 w=wave.open(S+'/ref/audio.wav'); sr=w.getframerate(); x=np.frombuffer(w.readframes(w.getnframes()),np.int16).reshape(-1,2).mean(1)/32768
 fps=30; hop=sr//fps; n=len(x)//hop
 win=np.hanning(2048)

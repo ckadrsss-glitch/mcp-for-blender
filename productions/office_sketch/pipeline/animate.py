@@ -501,16 +501,16 @@ class CharAnim:
             # ---------------- pelvis (local)
             bob = -0.022 * (0.5 - 0.5 * math.cos(2 * ph)) * walk
             sway = 0.012 * math.sin(ph) * walk
-            pel_stand = Vector((sway, 0.0 + 0.10 * lean, 0.945 + bob - 0.07 * lean))
+            pel_stand = Vector((sway, 0.0 + 0.20 * lean, 0.945 + bob - 0.09 * lean))
             pel_sit = Vector((0.0, 0.06, 0.60))
             pel = pel_stand.lerp(pel_sit, sit)
             pel_yaw = math.radians(7) * math.sin(ph) * walk
-            pel_pitch = math.radians(10) * lean * (1 - sit) + math.radians(-6) * sit
+            pel_pitch = math.radians(28) * lean * (1 - sit) + math.radians(-6) * sit
             R_pel = (Matrix.Rotation(pel_yaw, 3, "Z") @ Matrix.Rotation(pel_pitch, 3, "X"))
             desired = {}
             desired["pelvis"] = R_pel @ rig.rest3["pelvis"]
             # ---------------- spine
-            lean_tot = math.radians(62) * lean + math.radians(hunch) + math.radians(10) * sit
+            lean_tot = math.radians(44) * lean + math.radians(hunch) + math.radians(10) * sit
             twist = -pel_yaw * 1.6
             tA = noise(t, 0, 0.35) * math.radians(2)
             Rs = R_pel
@@ -529,9 +529,13 @@ class CharAnim:
             g_yaw = max(-75, min(75, g_yaw))
             g_pitch = max(-40, min(30, g_pitch))
             w_mc_head = mc.head["conf"][i] * self.mc_on[i]
+            w_mc_head *= (1 - lean)
+            mp_pitch = max(-18.0, min(15.0, mc.head["pitch"][i]))
             yaw = g_yaw * 0.75 * (1 - w_mc_head) + mc.head["yaw"][i] * w_mc_head
-            pitch = g_pitch * 0.7 * (1 - w_mc_head) + mc.head["pitch"][i] * w_mc_head
-            roll = (mc.head["roll"][i] * w_mc_head) + noise(t, 2, 0.5) * 2.5
+            pitch = g_pitch * 0.7 * (1 - w_mc_head * 0.6) + mp_pitch * w_mc_head * 0.6
+            roll = max(-10.0, min(10.0, mc.head["roll"][i] * 0.5)) * w_mc_head + noise(t, 2, 0.5) * 2.0
+            # when bending over, keep the face towards the work, not the ceiling
+            pitch = pitch - 25.0 * lean
             # talk bob
             if self.speaking(i):
                 pitch += 3.0 * au.emph[i] - 1.0

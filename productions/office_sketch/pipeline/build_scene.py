@@ -45,21 +45,21 @@ r.engine = "CYCLES"
 r.resolution_x = 1080
 r.resolution_y = 1920
 r.resolution_percentage = 50
-r.use_motion_blur = True
+r.use_motion_blur = False  # whip blur is added in compositing (assemble.py)
 r.motion_blur_shutter = 0.5
 r.use_persistent_data = True
 r.film_transparent = False
 cy = sc.cycles
 cy.device = "CPU"
-cy.samples = 20
-cy.adaptive_threshold = 0.04
+cy.samples = 8
+cy.adaptive_threshold = 0.05
 cy.use_adaptive_sampling = True
 cy.use_denoising = True
 cy.denoiser = "OPENIMAGEDENOISE"
 cy.denoising_input_passes = "RGB_ALBEDO_NORMAL"
-cy.max_bounces = 4
+cy.max_bounces = 3
 cy.diffuse_bounces = 2
-cy.glossy_bounces = 2
+cy.glossy_bounces = 1
 cy.transmission_bounces = 4
 cy.transparent_max_bounces = 6
 cy.volume_bounces = 0
@@ -81,7 +81,8 @@ for m in bpy.data.materials:
 for ob in bpy.data.objects:
     if ob.type == "CURVES":
         ob.data.attributes  # ensure
-sc.cycles_curves.subdivisions = 2 if hasattr(sc, "cycles_curves") else None
+sc.cycles_curves.shape = "RIBBONS"
+sc.cycles_curves.subdivisions = 2
 
 t1 = time.time()
 chars = animate.run(cam)

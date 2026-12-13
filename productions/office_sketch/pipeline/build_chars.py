@@ -610,7 +610,7 @@ def build_head(c, arm, col, M):
         # eye sockets
         for e in eyes:
             d = (q - (e + Vector((0, -0.012 * s, 0)))).length / (0.02 * s)
-            q += Vector((0, 1, 0)) * 0.009 * s * math.exp(-d * d)
+            q += Vector((0, 1, 0)) * 0.0075 * s * math.exp(-d * d)
         # mouth area: slight protrusion (muzzle) and philtrum
         d = (q - mouth_c).length / (0.03 * s)
         q += Vector((0, -1, 0)) * 0.006 * s * math.exp(-d * d)
@@ -700,12 +700,12 @@ def build_head(c, arm, col, M):
     for v in bm.verts:
         x, y, z = v.co
         t = (1 - z) / 2  # 0 top (bridge) .. 1 bottom (tip)
-        rx = (0.0075 + 0.0085 * t ** 1.6 * nb)
-        ry = (0.006 + 0.013 * t ** 1.3 * nb)
-        zz = z * 0.026
-        yy = y * ry - (0.004 + 0.016 * t ** 1.2) * nb
+        rx = (0.0072 + 0.0105 * t ** 2.2 * nb)
+        ry = (0.006 + 0.010 * t ** 1.8 * nb)
+        zz = z * 0.024
+        yy = y * ry - (0.003 + 0.010 * t ** 1.5) * nb
         if y > 0:
-            yy = y * 0.008 - (0.004 + 0.016 * t ** 1.2) * nb * 0.2
+            yy = y * 0.008 - (0.003 + 0.010 * t ** 1.5) * nb * 0.2
         # tip droops down a little and underside tucks in
         if z < -0.6:
             zz += (z + 0.6) * 0.004
@@ -792,10 +792,10 @@ def build_head(c, arm, col, M):
     bone_parent(tongue, arm, "jaw")
 
     # ---------------------------------------------------------------- eyes + lids
-    er = 0.0148 * s
+    er = 0.0162 * s
     for side, sx in (("L", 1), ("R", -1)):
         ec = Vector((sx * 0.0355, -0.081, 1.676)) * s
-        eye = sphere(f"{c['name']}_eye.{side}", er, ec, M["eye"], 32, 24)
+        eye = sphere(f"{c['name']}_eye.{side}", 1.0, ec, M["eye"], 32, 24, scale=(er, er, er))
         link(eye, col)
         cornea = sphere(f"{c['name']}_cornea.{side}", er * 0.55, ec + Vector((0, -er * 0.62, 0)), M["cornea"], 24, 12,
                         scale=(1, 0.55, 1))
@@ -884,12 +884,18 @@ def build_hair(c, arm, col, M):
         pts = []
         th, ph = th0, phi0
         step = L / (n - 1)
+        hang = False
+        cur = None
         for i in range(n):
             t = i / (n - 1)
             lift = lerp(lift0, lift1, smoothstep(t * 1.4))
-            p, nrm = scalp_point(c, th, ph, lift)
-            if jitter is not None:
-                p = p + jitter * (1 - 0.55 * t)
+            if not hang:
+                p, nrm = scalp_point(c, th, ph, lift)
+                if jitter is not None:
+                    p = p + jitter * (1 - 0.55 * t)
+            else:  # below the skull equator on sides/back: fall straight down
+                p = cur + Vector((nrm.x, nrm.y, 0)) * 0.08 * step + Vector((0, 0, -step))
+            cur = p
             pts.append(p)
             # flow direction in angle space: down (phi decreasing), fan away from parting
             dth = (th - part_th)
@@ -903,10 +909,8 @@ def build_hair(c, arm, col, M):
             rad = 0.11 * s
             th += fan * step / rad
             ph += dphi * step / (0.125 * s)
-            if ph < -0.35:  # below skull equator on sides/back: hang straight down
-                ph = -0.35
-                pts_hang = pts[-1] + Vector((0, 0, -step)) + nrm * 0.002 * s
-                th -= fan * step / rad
+            if ph < -0.35:
+                hang = True
         # post: after leaving the surface region, fall with gravity
         out = [pts[0]]
         for i in range(1, len(pts)):
@@ -931,12 +935,14 @@ def build_hair(c, arm, col, M):
 
     if style == "curly":
         # voluminous curly crop: short-ish clumps lifted off the scalp, tight curls
-        for i in range(700):
+        for i in range(820):
             th = rng.uniform(-math.pi, math.pi)
             phmin = hairline_phi(th)
-            ph = phmin + (1.5 - phmin) * math.sqrt(rng.random())
+            ph = phmin + (1.5 - phmin) * rng.random() ** (0.8 if math.cos(th) < -0.3 else 0.5)
             front = math.cos(th)
             L = rng.uniform(0.06, 0.085) * s * (0.85 if front > 0.6 else 1.0)
+            if ph < 0.75:
+                L *= 0.45 if front > -0.5 else 0.6  # short sides & nape (no curtains)
             lift1 = rng.uniform(0.028, 0.042) * s * (1.0 if ph > 0.6 else 0.75)
             for k in range(9):
                 jit = Vector((rng.gauss(0, 0.005), rng.gauss(0, 0.005), rng.gauss(0, 0.004))) * s
@@ -958,12 +964,21 @@ def build_hair(c, arm, col, M):
                 strands.append(groom(th + rng.gauss(0, 0.03), ph + rng.gauss(0, 0.03), L * rng.uniform(0.85, 1.1), 14,
                                      0.003 * s, rng.uniform(0.012, 0.022) * s, part_th=0.0, fringe=True,
                                      curl=0.003 * s, cper=0.08 * s, jitter=jit))
+        # under-layer covering the back of the skull down to the nape
+        for i in range(260):
+            th = math.pi + rng.uniform(-1.9, 1.9)
+            ph = rng.uniform(-0.1, 0.9)
+            L = rng.uniform(0.07, 0.10) * s
+            for k in range(8):
+                jit = Vector((rng.gauss(0, 0.004), rng.gauss(0, 0.004), rng.gauss(0, 0.003))) * s
+                strands.append(groom(th + rng.gauss(0, 0.03), ph + rng.gauss(0, 0.03), L * rng.uniform(0.85, 1.1), 10,
+                                     0.002 * s, 0.006 * s, part_th=math.pi, curl=0.003 * s, cper=0.08 * s, jitter=jit))
         rr, rt = 0.00065 * s, 0.0003 * s
     hair = hair_object(c["name"] + "_hair", strands, rr, rt, M["hair"], col)
     bone_parent(hair, arm, "head")
     # hair cap (dark scalp under hair to hide gaps)
     cap = sphere(c["name"] + "_scalpcap", 1.0, Vector((0, -0.004, 1.668)) * s, M["hair_cap"], 48, 24)
-    cap.scale = (0.0895 * s * c.get("head_w", 1.0), 0.1095 * s, 0.1275 * s)
+    cap.scale = (0.0915 * s * c.get("head_w", 1.0), 0.1150 * s, 0.1310 * s)
     link(cap, col)
     bm = bmesh.new()
     bm.from_mesh(cap.data)
@@ -972,7 +987,7 @@ def build_hair(c, arm, col, M):
         th = math.atan2(v.co.x, -v.co.y)
         phi = math.asin(max(-1, min(1, v.co.z)))
         front = math.cos(th)
-        phi_min = 0.36 + 0.25 * max(0, front) - 0.55 * max(0, -front) - 0.1 * (1 - abs(front))
+        phi_min = 0.36 + 0.25 * max(0, front) - 0.95 * max(0, -front) - 0.1 * (1 - abs(front))
         if phi < phi_min:
             kill.append(v)
     bmesh.ops.delete(bm, geom=kill, context="VERTS")
@@ -1006,6 +1021,9 @@ def build_hair(c, arm, col, M):
                 continue
             if z > 1.62 and abs(x) < 0.03:
                 continue
+            zz_ = (z - 1.668) / 0.124
+            if (x / (0.086 * (1 - 0.3 * max(0, -zz_) ** 1.5))) ** 2 + zz_ ** 2 > 0.8:
+                continue  # beyond the jaw silhouette
             p = face_surface(x, z)
             if p.y > 0.03 * s:
                 continue
@@ -1118,8 +1136,8 @@ def build_body(c, arm, col, M):
     # ---------------- legs / trousers
     pel_mat = M["bottom"]
     seat_rings = []
-    for (z, w, f, b) in [(1.02, 0.172, 0.125, 0.11), (0.95, 0.175, 0.12, 0.118), (0.88, 0.172, 0.11, 0.122),
-                         (0.82, 0.16, 0.095, 0.11), (0.78, 0.13, 0.07, 0.085)]:
+    for (z, w, f, b) in [(0.96, 0.150, 0.095, 0.088), (0.90, 0.160, 0.098, 0.098), (0.85, 0.162, 0.098, 0.108),
+                         (0.80, 0.152, 0.088, 0.102), (0.76, 0.125, 0.065, 0.08)]:
         ring = []
         for k in range(28):
             a = 2 * math.pi * k / 28
@@ -1308,9 +1326,7 @@ def build_sweater_details(c, arm, col, M):
         vz.append([Vector((-w, y, z)) * s, Vector((w, y, z)) * s])
     verts = [v for r in vz for v in r]
     faces = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(3)]
-    vf = mesh_from(name + "_vfill", verts, faces, M["shirt_dark"], subsurf=0)
-    link(vf, col)
-    skin(vf, arm, ["chest", "neck"])
+
     # zipper line + pull
     zp = []
     for z in np.linspace(1.33, 1.445, 10):
@@ -1443,7 +1459,7 @@ def char_materials(c):
     n = c["name"]
     M = {}
     M["skin"] = skin_mat(n + "_skin", (0.58, 0.36, 0.27) if n == "A" else (0.60, 0.39, 0.30),
-                         stubble=0.9 if c["beard"] == "stubble" else 0.6)
+                         stubble=0.45 if c["beard"] == "stubble" else 0.3)
     M["lips"] = mat(n + "_lips", (0.45, 0.17, 0.14), 0.35)
     M["mouth"] = mat(n + "_mouth", (0.08, 0.02, 0.02), 0.6)
     M["teeth"] = mat(n + "_teeth", (0.88, 0.85, 0.78), 0.25)

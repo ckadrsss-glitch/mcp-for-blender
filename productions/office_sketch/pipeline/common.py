@@ -117,7 +117,7 @@ def wood_mat(name, light=(0.78, 0.62, 0.42), dark=(0.55, 0.38, 0.22), scale=1.0,
     return m
 
 
-def fabric_mat(name, color, scale=180.0, rough=0.85, bump=0.15, sheen=0.4, var=0.06):
+def fabric_mat(name, color, scale=180.0, rough=0.85, bump=0.15, sheen=0.12, var=0.06):
     """Woven fabric: fine noise bump + subtle colour variation + sheen."""
     m, N, L, b = node_mat(name)
     co = tex_coord(N, "Object")
@@ -167,7 +167,7 @@ def knit_mat(name, color, rib_scale=55.0, axis="X", bump=0.5):
     L.new(wv.outputs["Fac"], r.inputs[0])
     L.new(r.outputs[0], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = 0.9
-    b.inputs["Sheen Weight"].default_value = 0.6
+    b.inputs["Sheen Weight"].default_value = 0.2
     b.inputs["Sheen Roughness"].default_value = 0.4
     bp = N.new("ShaderNodeBump")
     bp.inputs["Strength"].default_value = bump
